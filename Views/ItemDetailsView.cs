@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 using GestionDons.Data;
 using GestionDons.Helpers;
@@ -27,7 +28,6 @@ public class ItemDetailsView : UserControl
         this.onRetour = onRetour ?? (() => { });
         this.onModifier = onModifier;
 
-        // Fond feuilles
         var fondPath = Path.Combine(AppContext.BaseDirectory, "Images", "fond_objet.png");
         if (File.Exists(fondPath))
         {
@@ -66,7 +66,8 @@ public class ItemDetailsView : UserControl
             ForeColor = Color.FromArgb(30, 30, 30),
             BackColor = Color.Transparent,
             Location = new Point(55, 15),
-            Size = new Size(500, 45)
+            Size = new Size(500, 45),
+            UseMnemonic = false
         };
         Controls.Add(lblTitrePage);
 
@@ -106,17 +107,19 @@ public class ItemDetailsView : UserControl
         int yD = 80;
         int wD = 400;
 
+        // Titre de l'objet (corrigé : AutoSize + UseMnemonic=false + décalage)
         var lblTitre = new Label
         {
             Text = objet.Titre,
             Font = new Font("Segoe UI", 16, FontStyle.Bold),
             ForeColor = Color.FromArgb(27, 94, 32),
             BackColor = Color.Transparent,
-            Location = new Point(xD, yD),
-            Size = new Size(wD, 35)
+            Location = new Point(xD + 2, yD),
+            AutoSize = true,
+            UseMnemonic = false
         };
         Controls.Add(lblTitre);
-        yD += 45;
+        yD += 42;
 
         var lblDesc = new Label
         {
@@ -125,12 +128,12 @@ public class ItemDetailsView : UserControl
             ForeColor = Color.FromArgb(60, 60, 60),
             BackColor = Color.Transparent,
             Location = new Point(xD, yD),
-            Size = new Size(wD, 80)
+            Size = new Size(wD, 80),
+            UseMnemonic = false
         };
         Controls.Add(lblDesc);
         yD += 90;
 
-        // Badges (catégorie, état, type)
         var lblBadges = new Label
         {
             Text = $"🏷 {objet.Categorie}    •    {objet.Etat}    •    {objet.TypeOffre}",
@@ -138,7 +141,8 @@ public class ItemDetailsView : UserControl
             ForeColor = Color.FromArgb(50, 50, 50),
             BackColor = Color.Transparent,
             Location = new Point(xD, yD),
-            Size = new Size(wD, 25)
+            Size = new Size(wD, 25),
+            UseMnemonic = false
         };
         Controls.Add(lblBadges);
         yD += 30;
@@ -150,7 +154,8 @@ public class ItemDetailsView : UserControl
             ForeColor = Color.FromArgb(90, 90, 90),
             BackColor = Color.Transparent,
             Location = new Point(xD, yD),
-            Size = new Size(wD, 25)
+            Size = new Size(wD, 25),
+            UseMnemonic = false
         };
         Controls.Add(lblVilleDate);
         yD += 45;
@@ -176,41 +181,47 @@ public class ItemDetailsView : UserControl
 
         if (proprietaire != null)
         {
-            pnlProprietaire.Controls.Add(new Label
+            // Nom du propriétaire (corrigé : AutoSize + UseMnemonic=false)
+            var lblNomProp = new Label
             {
                 Text = $"👤 {proprietaire.Nom}",
                 Font = new Font("Segoe UI", 11, FontStyle.Bold),
                 ForeColor = Color.FromArgb(30, 30, 30),
                 BackColor = Color.Transparent,
                 Location = new Point(15, 12),
-                Size = new Size(250, 25)
-            });
+                AutoSize = true,
+                UseMnemonic = false
+            };
+            pnlProprietaire.Controls.Add(lblNomProp);
 
-            pnlProprietaire.Controls.Add(new Label
+            var lblEmail = new Label
             {
                 Text = $"📧 {proprietaire.Email}",
                 Font = new Font("Segoe UI", 9.5f),
                 ForeColor = Color.FromArgb(70, 70, 70),
                 BackColor = Color.Transparent,
                 Location = new Point(15, 45),
-                Size = new Size(370, 22)
-            });
+                Size = new Size(370, 22),
+                UseMnemonic = false
+            };
+            pnlProprietaire.Controls.Add(lblEmail);
 
             string tel = string.IsNullOrWhiteSpace(objet.Telephone)
                 ? proprietaire.Telephone
                 : objet.Telephone;
 
-            pnlProprietaire.Controls.Add(new Label
+            var lblTel = new Label
             {
                 Text = $"📱 {tel}",
                 Font = new Font("Segoe UI", 9.5f),
                 ForeColor = Color.FromArgb(70, 70, 70),
                 BackColor = Color.Transparent,
                 Location = new Point(15, 70),
-                Size = new Size(370, 22)
-            });
+                Size = new Size(370, 22),
+                UseMnemonic = false
+            };
+            pnlProprietaire.Controls.Add(lblTel);
 
-            // Boutons de contact
             var btnWhatsApp = CreerBoutonContact("📱 WhatsApp", Color.FromArgb(37, 211, 102));
             btnWhatsApp.Location = new Point(15, 105);
             btnWhatsApp.Click += (s, e) =>
@@ -243,6 +254,15 @@ public class ItemDetailsView : UserControl
             btnReserver.Location = new Point(xD, yD);
             btnReserver.Click += BtnReserver_Click;
             Controls.Add(btnReserver);
+
+            // Bouton Proposer un échange (si l'objet accepte l'échange)
+            if (objet.TypeOffre == "Échange" || objet.TypeOffre == "Les deux")
+            {
+                var btnEchange = CreerBoutonAction("🔄 Proposer un échange", Color.FromArgb(52, 152, 219), Color.White);
+                btnEchange.Location = new Point(xD, yD + 52);
+                btnEchange.Click += BtnProposerEchange_Click;
+                Controls.Add(btnEchange);
+            }
         }
         else
         {
@@ -253,7 +273,8 @@ public class ItemDetailsView : UserControl
                 ForeColor = Color.Gray,
                 BackColor = Color.Transparent,
                 Location = new Point(xD, yD + 10),
-                Size = new Size(300, 25)
+                Size = new Size(300, 25),
+                UseMnemonic = false
             };
             Controls.Add(lblProp);
 
@@ -299,7 +320,7 @@ public class ItemDetailsView : UserControl
         {
             Text = "",
             Tag = texte,
-            Size = new Size(200, 42),
+            Size = new Size(220, 42),
             BackColor = fond,
             ForeColor = texteColor,
             FlatStyle = FlatStyle.Flat,
@@ -340,7 +361,6 @@ public class ItemDetailsView : UserControl
     {
         using var db = new AppDbContext();
 
-        // Vérifier si une demande en attente existe déjà
         bool existe = db.Demandes.Any(d =>
             d.ObjetId == objet.Id &&
             d.DemandeurId == utilisateurConnecte.Id &&
@@ -364,5 +384,98 @@ public class ItemDetailsView : UserControl
 
         MessageBox.Show("Demande de réservation envoyée !", "Succès",
             MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+
+    private void BtnProposerEchange_Click(object? sender, EventArgs e)
+    {
+        using var db = new AppDbContext();
+
+        var mesObjets = db.Objets
+            .Where(o => o.ProprietaireId == utilisateurConnecte.Id && o.Statut == "Disponible")
+            .ToList();
+
+        if (mesObjets.Count == 0)
+        {
+            MessageBox.Show("Vous n'avez aucun objet disponible à proposer en échange.",
+                "Aucun objet", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        using var dlg = new Form
+        {
+            Text = "Choisir un objet à proposer",
+            Size = new Size(400, 320),
+            StartPosition = FormStartPosition.CenterParent,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            BackColor = Color.White
+        };
+
+        var lst = new ListBox
+        {
+            Location = new Point(15, 15),
+            Size = new Size(355, 200),
+            Font = new Font("Segoe UI", 10),
+            DisplayMember = "Titre"
+        };
+        foreach (var o in mesObjets)
+            lst.Items.Add(o);
+        dlg.Controls.Add(lst);
+
+        var btnOk = new Button
+        {
+            Text = "Proposer",
+            Location = new Point(175, 230),
+            Size = new Size(105, 35),
+            BackColor = vertPrincipal,
+            ForeColor = Color.White,
+            FlatStyle = FlatStyle.Flat,
+            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+            DialogResult = DialogResult.OK
+        };
+        btnOk.FlatAppearance.BorderSize = 0;
+        dlg.Controls.Add(btnOk);
+
+        var btnAnnuler = new Button
+        {
+            Text = "Annuler",
+            Location = new Point(285, 230),
+            Size = new Size(85, 35),
+            BackColor = Color.FromArgb(230, 230, 230),
+            FlatStyle = FlatStyle.Flat,
+            Font = new Font("Segoe UI", 9.5f),
+            DialogResult = DialogResult.Cancel
+        };
+        btnAnnuler.FlatAppearance.BorderSize = 0;
+        dlg.Controls.Add(btnAnnuler);
+
+        if (dlg.ShowDialog() != DialogResult.OK || lst.SelectedItem is not Objet objetPropose)
+            return;
+
+        bool existe = db.Echanges.Any(ec =>
+            ec.ObjetProposeId == objetPropose.Id &&
+            ec.ObjetDemandeId == objet.Id &&
+            ec.Statut == "En négociation");
+
+        if (existe)
+        {
+            MessageBox.Show("Un échange est déjà en négociation pour ces objets.",
+                "Info", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        db.Echanges.Add(new Echange
+        {
+            ObjetProposeId = objetPropose.Id,
+            ObjetDemandeId = objet.Id,
+            UtilisateurId = utilisateurConnecte.Id,
+            Statut = "En négociation",
+            DateCreation = DateTime.Now
+        });
+        db.SaveChanges();
+
+        MessageBox.Show("Proposition d'échange envoyée ! Retrouvez-la dans Mes Activités > Mes échanges.",
+            "Succès", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 }
