@@ -6,7 +6,11 @@ using System.Linq;
 using System.Windows.Forms;
 using GestionDons.Helpers;
 using GestionDons.Models;
-
+using GestionDons.Components;
+using GestionDons.Data;
+using GestionDons.Helpers;
+using GestionDons.Models;
+using GestionDons.Views;
 namespace GestionDons.Views;
 
 public class MainForm : Form
@@ -85,19 +89,21 @@ public class MainForm : Form
             OuvrirPage(new DashboardPlaceholder(utilisateurConnecte));
         });
         y += h + gap;
+        
         // Fayza :
+AjouterBoutonMenu("🔍", "Catalogue", x, y, w, h, () =>
+{
+    OuvrirPage(new CatalogueView(utilisateurConnecte));
+});
+y += h + gap;
 
-        AjouterBoutonMenu("🔍", "Catalogue", x, y, w, h, () =>
-        {
-            OuvrirPage(new PlaceholderView("Catalogue (Fayza)"));
-        });
-        y += h + gap;
+AjouterBoutonMenu("📦", "Mes Activités", x, y, w, h, () =>
+{
+    OuvrirPage(new MesActivitesView(utilisateurConnecte));
+});
+y += h + gap;
 
-        AjouterBoutonMenu("📦", "Mes Activités", x, y, w, h, () =>
-        {
-            OuvrirPage(new PlaceholderView("Mes Activités (Fayza)"));
-        });
-        y += h + gap;
+       
 
         // Chaimae :
         AjouterBoutonMenu("➕", "Publier un objet", x, y, w, h, () =>
@@ -118,34 +124,7 @@ public class MainForm : Form
         });
         y += h + gap;
         // Chaimae :
-        AjouterBoutonMenu("🧪", "Test Détails", x, y, w, h, () =>
-        {
-            using var db = new GestionDons.Data.AppDbContext();
-            var obj = db.Objets.OrderByDescending(o => o.Id).FirstOrDefault();
-
-            if (obj == null)
-            {
-                MessageBox.Show("Aucun objet en base. Publie d'abord un objet via 'Publier un objet'.",
-                    "Aucun objet", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            OuvrirPage(new ItemDetailsView(obj, utilisateurConnecte,
-                onRetour: () =>
-                {
-                    ReactiverAccueil();
-                    OuvrirPage(new DashboardPlaceholder(utilisateurConnecte));
-                },
-                onModifier: () =>
-                {
-                    OuvrirPage(new ItemFormView(utilisateurConnecte, obj, () =>
-                    {
-                        ReactiverAccueil();
-                        OuvrirPage(new DashboardPlaceholder(utilisateurConnecte));
-                    }));
-                }));
-        });
-
+        
         if (boutonAccueil != null) ActiverBouton(boutonAccueil);
     }
 
