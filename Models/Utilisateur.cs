@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace GestionDons.Models;
 
@@ -12,5 +12,6 @@ public class Utilisateur
     public string Telephone { get; set; } = string.Empty;
     public string Ville { get; set; } = string.Empty;
     public string Role { get; set; } = "Utilisateur"; // "Utilisateur" ou "Admin"
+    public string StatutCompte { get; set; } = "Actif"; // Actif, Suspendu, Banni
     public bool AfficherCoordonnees { get; set; } = true;
 }

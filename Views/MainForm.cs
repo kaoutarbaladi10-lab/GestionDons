@@ -1,31 +1,20 @@
-﻿using System;
-using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.IO;
-using System.Linq;
-using System.Windows.Forms;
-using GestionDons.Helpers;
-using GestionDons.Models;
 using GestionDons.Components;
-using GestionDons.Data;
-using GestionDons.Helpers;
 using GestionDons.Models;
-using GestionDons.Views;
+
 namespace GestionDons.Views;
 
 public class MainForm : Form
 {
-    private readonly Utilisateur utilisateurConnecte;
-    private readonly Panel pnlSidebar = new();
     private readonly Panel pnlContenu = new();
-    private Button? boutonActif;
-    private Button? boutonAccueil;
+    private readonly NavSidebar sidebar = new();
 
-    public Utilisateur UtilisateurConnecte => utilisateurConnecte;
+    private bool deconnexion;
+
+    public Utilisateur UtilisateurConnecte { get; }
 
     public MainForm(Utilisateur user)
     {
-        utilisateurConnecte = user;
+        UtilisateurConnecte = user;
 
         Text = "DonsApp";
         StartPosition = FormStartPosition.CenterScreen;
@@ -34,201 +23,60 @@ public class MainForm : Form
         BackColor = Color.FromArgb(245, 247, 250);
         Font = new Font("Segoe UI", 9.5f);
 
-        ConstruireInterface();
-        OuvrirPage(new DashboardPlaceholder(utilisateurConnecte));
-    }
-
-    private void ConstruireInterface()
-    {
-        // 1. Contenu central
         pnlContenu.Dock = DockStyle.Fill;
-        pnlContenu.BackColor = Color.FromArgb(245, 247, 250);
         Controls.Add(pnlContenu);
+        Controls.Add(sidebar);
 
-        // 2. Sidebar
-        pnlSidebar.Dock = DockStyle.Left;
-        pnlSidebar.Width = 230;
-        pnlSidebar.BackColor = Color.White;
-        pnlSidebar.Paint += (s, e) =>
+        // Kaoutar
+        sidebar.Ajouter("🏠", "Accueil", () => OuvrirPage(new DashboardView(user)));
+        // Fayza
+        sidebar.Ajouter("🔍", "Catalogue", () => OuvrirPage(new CatalogueView(user)));
+        sidebar.Ajouter("📦", "Mes Activités", () => OuvrirPage(new MesActivitesView(user)));
+        // Chaimae
+        sidebar.Ajouter("➕", "Publier un objet", () => OuvrirPage(new ItemFormView(user, null, () =>
         {
-            using var pen = new Pen(Color.FromArgb(232, 236, 239), 1);
-            e.Graphics.DrawLine(pen, pnlSidebar.Width - 1, 0, pnlSidebar.Width - 1, pnlSidebar.Height);
-        };
-        Controls.Add(pnlSidebar);
+            ReactiverAccueil();
+            OuvrirPage(new DashboardView(user));
+        })));
+        // Kaoutar
+        sidebar.Ajouter("👤", "Profil", () => OuvrirPage(new ProfilView(user)));
 
-        ConstruireSidebar();
-    }
+        // Ferme aussi la fenêtre de connexion cachée
+        FormClosed += (s, e) => { if (!deconnexion) Application.Exit(); };
 
-    private void ConstruireSidebar()
-    {
-        // --- Logo centré et agrandi ---
-        var logoPath = Path.Combine(AppContext.BaseDirectory, "Images", "logo.png");
-        if (File.Exists(logoPath))
-        {
-            var pic = new PictureBox
-            {
-                Image = Image.FromFile(logoPath),
-                SizeMode = PictureBoxSizeMode.Zoom,
-                Size = new Size(180, 95),
-                Location = new Point((pnlSidebar.Width - 180) / 2, 15),
-                BackColor = Color.White
-            };
-            pnlSidebar.Controls.Add(pic);
-        }
-
-        // --- Boutons du menu agrandis et bien espacés ---
-        int y = 125;
-        const int x = 12;
-        const int w = 206;
-        const int h = 46;
-        const int gap = 12;
-
-        // Kaoutar :
-        boutonAccueil = AjouterBoutonMenu("🏠", "Accueil", x, y, w, h, () =>
-        {
-            OuvrirPage(new DashboardPlaceholder(utilisateurConnecte));
-        });
-        y += h + gap;
-        
-        // Fayza :
-AjouterBoutonMenu("🔍", "Catalogue", x, y, w, h, () =>
-{
-    OuvrirPage(new CatalogueView(utilisateurConnecte));
-});
-y += h + gap;
-
-AjouterBoutonMenu("📦", "Mes Activités", x, y, w, h, () =>
-{
-    OuvrirPage(new MesActivitesView(utilisateurConnecte));
-});
-y += h + gap;
-
-       
-
-        // Chaimae :
-        AjouterBoutonMenu("➕", "Publier un objet", x, y, w, h, () =>
-        {
-            OuvrirPage(new ItemFormView(utilisateurConnecte, null, () =>
-            {
-                ReactiverAccueil();
-                OuvrirPage(new DashboardPlaceholder(utilisateurConnecte));
-            }));
-        });
-        y += h + gap;
-
-        // Kaoutar :
-
-        AjouterBoutonMenu("👤", "Profil", x, y, w, h, () =>
-        {
-            OuvrirPage(new PlaceholderView("Profil (Kaoutar)"));
-        });
-        y += h + gap;
-        // Chaimae :
-        
-        if (boutonAccueil != null) ActiverBouton(boutonAccueil);
-    }
-
-    private Button AjouterBoutonMenu(string icone, string texte, int x, int y, int w, int h, Action onClick)
-    {
-        var btn = new Button
-        {
-            Text = "",
-            Location = new Point(x, y),
-            Size = new Size(w, h),
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Color.White,
-            Cursor = Cursors.Hand
-        };
-        btn.FlatAppearance.BorderSize = 0;
-
-        btn.Paint += (s, e) =>
-        {
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-
-            if (btn == boutonActif)
-            {
-                using var path = UiHelper.RoundedRect(new Rectangle(0, 0, btn.Width - 1, btn.Height - 1), 10);
-                using var brush = new SolidBrush(Color.FromArgb(167, 224, 178));
-                e.Graphics.FillPath(brush, path);
-            }
-
-            Color couleurTexte = btn == boutonActif
-                ? Color.FromArgb(27, 94, 32)
-                : Color.FromArgb(70, 70, 70);
-
-            using var fontIcone = new Font("Segoe UI Emoji", 12);
-            TextRenderer.DrawText(e.Graphics, icone, fontIcone,
-                new Rectangle(14, 0, 30, btn.Height),
-                couleurTexte,
-                TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
-
-            using var fontTexte = new Font("Segoe UI", 10.5f, btn == boutonActif ? FontStyle.Bold : FontStyle.Regular);
-            TextRenderer.DrawText(e.Graphics, texte, fontTexte,
-                new Rectangle(46, 0, btn.Width - 52, btn.Height),
-                couleurTexte,
-                TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
-        };
-
-        btn.Click += (s, e) =>
-        {
-            ActiverBouton(btn);
-            onClick();
-        };
-
-        pnlSidebar.Controls.Add(btn);
-        return btn;
-    }
-
-    private void ActiverBouton(Button btn)
-    {
-        boutonActif = btn;
-        foreach (var b in pnlSidebar.Controls.OfType<Button>())
-            b.Invalidate();
+        ReactiverAccueil();
+        OuvrirPage(new DashboardView(user));
     }
 
     public void OuvrirPage(UserControl page)
     {
+        var anciennes = pnlContenu.Controls.Cast<Control>().ToList();
         pnlContenu.Controls.Clear();
+        // Libère l'ancienne page après la fin de son événement en cours
+        if (IsHandleCreated) BeginInvoke(() => anciennes.ForEach(c => c.Dispose()));
         page.Dock = DockStyle.Fill;
         pnlContenu.Controls.Add(page);
     }
 
-    public void ReactiverAccueil()
+    public void Deconnecter()
     {
-        if (boutonAccueil != null)
-            ActiverBouton(boutonAccueil);
+        var login = Application.OpenForms.OfType<LoginView>().FirstOrDefault();
+        if (login == null) return;
+        deconnexion = true;
+        ViderChamps(login);
+        login.Show();
+        Close();
     }
-}
 
-// --- Vues temporaires ---
-public class PlaceholderView : UserControl
-{
-    public PlaceholderView(string titre)
+    // Efface l'email et le mot de passe saisis précédemment
+    private static void ViderChamps(Control parent)
     {
-        BackColor = Color.White;
-        Controls.Add(new Label
+        foreach (Control c in parent.Controls)
         {
-            Text = titre,
-            Font = new Font("Segoe UI", 18, FontStyle.Bold),
-            ForeColor = Color.FromArgb(39, 174, 96),
-            Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleCenter
-        });
+            if (c is TextBox t) t.Clear();
+            ViderChamps(c);
+        }
     }
-}
 
-public class DashboardPlaceholder : UserControl
-{
-    public DashboardPlaceholder(Utilisateur user)
-    {
-        BackColor = Color.White;
-        Controls.Add(new Label
-        {
-            Text = $"Bonjour {user.Nom} 👋\n\nDashboard (à remplacer par Kaoutar)",
-            Font = new Font("Segoe UI", 16, FontStyle.Bold),
-            ForeColor = Color.FromArgb(39, 174, 96),
-            Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleCenter
-        });
-    }
+    public void ReactiverAccueil() => sidebar.Activer(0);
 }
