@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
@@ -312,7 +312,11 @@ public class LoginView : Form
 
         using var db = new AppDbContext();
         var user = db.Utilisateurs.FirstOrDefault(u => u.Email == email && u.MotDePasseHash == mdp);
-        if (user != null)
+        if (user != null && user.StatutCompte is "Suspendu" or "Banni")
+        {
+            MessageBox.Show($"Votre compte est {user.StatutCompte.ToLower()}. Contactez l'administrateur.");
+        }
+        else if (user != null)
         {
             var main = new MainForm(user);
             main.Show();

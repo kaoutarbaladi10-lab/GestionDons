@@ -4,13 +4,25 @@
     <Compile Update="Components\ItemCard.cs">
       <SubType>UserControl</SubType>
     </Compile>
+    <Compile Update="Components\NavSidebar.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="Components\StatCard.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Update="Components\StatusBadge.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="Components\TopBar.cs">
       <SubType>Component</SubType>
     </Compile>
     <Compile Update="Form1.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Update="Views\CatalogueView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Views\DashboardView.cs">
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Update="Views\ItemDetailsView.cs">
@@ -26,6 +38,9 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Update="Views\MesActivitesView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Views\ProfilView.cs">
       <SubType>UserControl</SubType>
     </Compile>
   </ItemGroup>
