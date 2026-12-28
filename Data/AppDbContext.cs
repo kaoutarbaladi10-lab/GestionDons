@@ -13,7 +13,7 @@ public class AppDbContext : DbContext
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
-        var chemin = Path.Combine(AppContext.BaseDirectory, "GestionDons.db");
-        optionsBuilder.UseSqlite($"Data Source={chemin}");
+        string connectionString = "Server=localhost;Port=3306;Database=gestiondons;User=root;Password=;";
+        optionsBuilder.UseMySQL(connectionString);
     }
 }

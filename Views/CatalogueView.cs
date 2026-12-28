@@ -349,8 +349,9 @@ public class CatalogueView : UserControl
             query = query.Where(o => o.Titre.ToLower().Contains(t) || o.Description.ToLower().Contains(t));
         }
 
-        if (categoriesSelectionnees.Count > 0)
-            query = query.Where(o => categoriesSelectionnees.Contains(o.Categorie));
+        // ⚠️ On retire le filtre catégories de la requête SQL
+        // if (categoriesSelectionnees.Count > 0)
+        //     query = query.Where(o => categoriesSelectionnees.Contains(o.Categorie));
 
         if (etatSelectionne != "Tous")
             query = query.Where(o => o.Etat == etatSelectionne);
@@ -361,9 +362,18 @@ public class CatalogueView : UserControl
         if (trkRayon.Value <= 10 && !string.IsNullOrWhiteSpace(utilisateurConnecte.Ville))
             query = query.Where(o => o.Ville == utilisateurConnecte.Ville);
 
+        // Récupération des objets en mémoire
         var objets = query
             .OrderByDescending(o => o.DatePublication)
-            .ToList(); // plus de pagination, on affiche tout
+            .ToList();
+
+        // ✅ Filtrage des catégories EN MÉMOIRE (C#), pas en SQL
+        if (categoriesSelectionnees.Count > 0)
+        {
+            objets = objets
+                .Where(o => categoriesSelectionnees.Contains(o.Categorie))
+                .ToList();
+        }
 
         pnlResultats.Controls.Clear();
         foreach (var obj in objets)

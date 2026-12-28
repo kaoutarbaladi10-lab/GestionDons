@@ -3,16 +3,17 @@ namespace GestionDons;
 public static class Program
 {
     [STAThread]
-    static void Main(string[] args)
+    static void Main()
     {
-        ApplicationConfiguration.Initialize();
-
-        // dotnet run -- --seed votre@email.com
-        if (args.Length == 2 && args[0] == "--seed")
-            MessageBox.Show(Data.DbSeeder.Remplir(args[1]), "DonsApp");
-
-        Data.DbSeeder.AlegerPhotos();
-
-        Application.Run(new Views.LoginView());
+        try
+        {
+            ApplicationConfiguration.Initialize();
+            Application.Run(new Views.LoginView());
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Erreur au démarrage :\n\n{ex.Message}\n\n{ex.StackTrace}",
+                "DonsApp - Erreur", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 }
